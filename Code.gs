@@ -255,3 +255,21 @@ function verifyAndCheckIn(schoolId, emailInput, codeInput, position, nameInput) 
 }
 
 
+
+// GitHub Pages sends a simple text/plain POST, avoiding a CORS preflight.
+function doPost(e) {
+ let out;
+ try {
+  const raw=e && e.postData && e.postData.contents;
+  if (!raw || raw.length>5000) throw new Error('Invalid request.');
+  const body=JSON.parse(raw);
+  school_(body.school);
+  const a=Array.isArray(body.args)?body.args:[];
+  let result;
+  if(body.action==='requestCode') result=requestCode(body.school,a[0],a[1]);
+  else if(body.action==='verifyAndCheckIn') result=verifyAndCheckIn(body.school,a[0],a[1],a[2],a[3]);
+  else throw new Error('Unknown request.');
+  out={ok:true,result:result};
+ } catch(err) { out={ok:false,error:err.message || 'Request failed.'}; }
+ return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
