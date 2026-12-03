@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Global Leadership Academy Staff Sign-In</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f6f8;color:#1f2937;display:flex;justify-content:center}.card{width:100%;max-width:420px;background:white;border-radius:12px;box-shadow:0 2px 10px #0001;padding:24px}h1{font-size:22px;margin:0 0 8px}p{font-size:14px;color:#4b5563;line-height:1.4}label{display:block;font-size:14px;margin-bottom:6px}input,button{width:100%;padding:12px;font-size:16px;border-radius:8px;margin-bottom:14px}input{border:1px solid #d1d5db}button{border:0;background:#2563eb;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:transparent;color:#2563eb}.hidden{display:none}.status{padding:12px;border-radius:8px;line-height:1.4}.info{background:#eff6ff;color:#1e40af}.success{background:#ecfdf5;color:#065f46}.error{background:#fef2f2;color:#991b1b}.badge{background:#fef3c7;color:#92400e;padding:12px;margin-bottom:16px}</style></head>
+<body><main class="card"><h1>Global Leadership Academy Staff Sign-In</h1><p>4601 W Girard Ave, Philadelphia, PA 19131</p><p>Location access is required when requesting a code and signing in.</p>
+<div id="testBadge" class="badge hidden">TEST MODE: Live attendance will not be recorded.</div>
+<div id="stepEmail"><label for="emailInput">Work Email Address</label><input id="emailInput" type="email" autocomplete="email" placeholder="name@brettdassociates.com" required><label for="nameInput">Name</label><input id="nameInput" autocomplete="name" placeholder="Full Name" required><button id="sendCodeBtn">Send Verification Code</button><button id="haveCodeBtn" class="secondary">I already have a code</button></div>
+<div id="stepVerify" class="hidden"><label for="verifyEmailInput">Work Email Address</label><input id="verifyEmailInput" type="email" autocomplete="email" required><label for="verifyNameInput">Name</label><input id="verifyNameInput" autocomplete="name" required><label for="codeInput">Verification Code</label><input id="codeInput" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" placeholder="4-digit PIN" required><button id="verifyBtn">Verify &amp; Sign In</button><button id="backBtn" class="secondary">Request a new code</button></div><div id="statusBox" class="hidden" role="status" aria-live="polite"></div></main>
+<script>
+const $=id=>document.getElementById(id);
+function status(message,type){$('statusBox').textContent=message;$('statusBox').className='status '+type;}
+function busy(value){document.querySelectorAll('button,input').forEach(el=>el.disabled=value);}
+function step(verify){$('stepEmail').classList.toggle('hidden',verify);$('stepVerify').classList.toggle('hidden',!verify);}
+function position(){return new Promise((resolve,reject)=>{
+if(!navigator.geolocation)return reject(new Error('Geolocation is not supported by this browser.'));
+navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,timestamp:p.timestamp||Date.now()}),e=>reject(new Error(e.code===1?'Enable location access and try again.':e.code===3?'Location request timed out. Please try again.':'Unable to determine location. Move near a window or entrance and try again.')),{enableHighAccuracy:true,timeout:60000,maximumAge:0});
+});}
+function call(action,args){return new Promise((resolve,reject)=>{
+if(typeof google==='undefined'||!google.script||!google.script.run)return reject(new Error('Open this page using the school’s Apps Script web app link.'));
+const runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+if(action==='requestCode')runner.requestCode('globalleadership',...args);else runner.verifyAndCheckIn('globalleadership',...args);
+});}
+async function submit(verify){
+const emailEl=$(verify?'verifyEmailInput':'emailInput'),nameEl=$(verify?'verifyNameInput':'nameInput');
+if(!emailEl.reportValidity()||!nameEl.reportValidity())return;
+const email=emailEl.value.trim(),name=nameEl.value.trim(),code=$('codeInput').value.trim();
+if(!name){status('Enter your full name.','error');return;}
+if(verify&&!/^[0-9]{4}$/.test(code)){status('Enter the four-digit verification code.','error');return;}
+busy(true);status(verify?'Checking location and verifying code...':'Checking location and sending code...','info');
+try{
+const p=await position();
+const res=await call(verify?'verifyAndCheckIn':'requestCode',verify?[email,code,p,name]:[email,p]);
+$('testBadge').classList.toggle('hidden',!res?.testMode);
+if(!verify){$('verifyEmailInput').value=email;$('verifyNameInput').value=name;step(true);}else $('codeInput').value='';
+status(res?.message||(verify?'Signed in successfully.':'Code sent. Check your inbox.'),'success');
+}catch(e){status(e?.message||'Unable to complete the request. Please try again.','error');}finally{busy(false);}
+}
+$('sendCodeBtn').onclick=()=>submit(false);$('verifyBtn').onclick=()=>submit(true);
+$('haveCodeBtn').onclick=()=>{$('verifyEmailInput').value=$('emailInput').value;$('verifyNameInput').value=$('nameInput').value;$('statusBox').className='hidden';step(true);};
+$('backBtn').onclick=()=>{$('emailInput').value=$('verifyEmailInput').value;$('nameInput').value=$('verifyNameInput').value;$('statusBox').className='hidden';step(false);};
+</script></body></html>
