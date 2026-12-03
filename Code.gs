@@ -38,9 +38,9 @@ globalleadership: Object.freeze({
   radiusMeters: 250, // Starting point ONLY; verify center and test at the building.
   maxAccuracyMeters: 250,
   testMode: false,
-  centerConfirmed: false, // Set true only after verifying the building center.
-  latitude: null, // Copy verified latitude here after running setup.
-  longitude: null, // Copy verified longitude here after running setup.
+  centerConfirmed: true, // School center provided by administrator.
+  latitude: 39.973375,
+  longitude: -75.2155926,
   homeLatitude: null,
   homeLongitude: null,
   maxDailyCodeRequests: 50,
